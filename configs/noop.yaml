@@ -1,0 +1,5 @@
+# A harmless partial config used as the default "override" so every run can merge two --config files.
+service:
+  telemetry:
+    logs:
+      level: info

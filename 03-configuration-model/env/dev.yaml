@@ -1,0 +1,4 @@
+# A PARTIAL file: maps merge key by key, so this only changes the debug exporter's verbosity.
+exporters:
+  debug:
+    verbosity: detailed

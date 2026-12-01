@@ -1,0 +1,134 @@
+# One lab for the whole course. The Collector runs whichever config you choose; the demo app and the backends are optional profiles.
+#
+#   ./scripts/run.sh 02-collector-docker-compose/otel-collector-config.yaml --profile apps
+#
+# Profiles:  apps      checkout (Python) -> inventory (Node) with zero-code instrumentation, plus a load generator
+#            backends  Tempo, Loki, Prometheus (OTLP receiver on), Grafana
+name: otel-course
+
+services:
+  collector:
+    image: otel/opentelemetry-collector-contrib:${OTEL_VERSION:-0.163.0}   # an EXAMPLE version: pin one you have tested
+    user: "0:0"                       # LAB ONLY: lets file_storage (guide 07) write to the named volume
+    command:
+      - --config=file:/work/${COLLECTOR_CONFIG:-02-collector-docker-compose/otel-collector-config.yaml}
+      - --config=file:/work/${COLLECTOR_OVERRIDE:-configs/noop.yaml}
+    environment:
+      INGEST_TOKEN: ${INGEST_TOKEN:-lab-ingest-token}      # guide 13
+      BACKEND_TOKEN: ${BACKEND_TOKEN:-lab-backend-token}   # guide 13
+      OTLP_ENDPOINT: ${OTLP_ENDPOINT:-gateway.example.com:4317}   # guide 03
+      DEPLOY_ENV: ${DEPLOY_ENV:-lab}                        # guide 03
+    volumes:
+      - .:/work:ro
+      - ./12-logs-and-infra-metrics/sample-logs:/logs:ro
+      - otel-storage:/var/lib/otelcol
+    ports:
+      - "4317:4317"     # OTLP gRPC
+      - "4318:4318"     # OTLP HTTP
+      - "13133:13133"   # health_check
+      - "8888:8888"     # the Collector's own metrics
+
+  # ---------------- apps profile ----------------
+  checkout:
+    profiles: [apps]
+    build:
+      context: apps/python-app
+      target: instrumented
+    command: ["opentelemetry-instrument", "python", "app.py"]    # zero-code: the agent attaches at startup (guide 06)
+    environment:
+      OTEL_SERVICE_NAME: checkout
+      OTEL_RESOURCE_ATTRIBUTES: service.version=1.0.0,deployment.environment.name=lab
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_ENDPOINT:-http://collector:4318}
+      OTEL_EXPORTER_OTLP_PROTOCOL: ${OTEL_PROTOCOL:-http/protobuf}
+      OTEL_TRACES_EXPORTER: otlp
+      OTEL_METRICS_EXPORTER: otlp
+      OTEL_LOGS_EXPORTER: otlp
+      OTEL_PYTHON_LOGGING_AUTO_INSTRUMENTATION_ENABLED: "true"   # log export is opt-in in Python
+      OTEL_METRIC_EXPORT_INTERVAL: "10000"
+      OTEL_TRACES_SAMPLER: ${OTEL_SAMPLER:-parentbased_always_on}
+      OTEL_TRACES_SAMPLER_ARG: ${OTEL_SAMPLER_ARG:-1.0}
+      INVENTORY_URL: http://inventory:3000
+    ports:
+      - "8081:8080"
+
+  inventory:
+    profiles: [apps]
+    build:
+      context: apps/node-app
+      target: instrumented
+    environment:
+      NODE_OPTIONS: --require @opentelemetry/auto-instrumentations-node/register
+      OTEL_NODE_RESOURCE_DETECTORS: env,host,os
+      OTEL_SERVICE_NAME: inventory
+      OTEL_RESOURCE_ATTRIBUTES: service.version=1.0.0,deployment.environment.name=lab
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_ENDPOINT:-http://collector:4318}
+      OTEL_EXPORTER_OTLP_PROTOCOL: ${OTEL_PROTOCOL:-http/protobuf}
+      OTEL_TRACES_EXPORTER: otlp
+      OTEL_METRICS_EXPORTER: otlp
+      OTEL_LOGS_EXPORTER: otlp
+      OTEL_METRIC_EXPORT_INTERVAL: "10000"
+      OTEL_TRACES_SAMPLER: ${OTEL_SAMPLER:-parentbased_always_on}
+      OTEL_TRACES_SAMPLER_ARG: ${OTEL_SAMPLER_ARG:-1.0}
+
+  loadgen:
+    profiles: [apps]
+    image: curlimages/curl
+    depends_on: [checkout]
+    command:
+      - sh
+      - -c
+      - |
+        i=0
+        sleep 8
+        while true; do
+          i=$$((i+1))
+          curl -s -o /dev/null http://checkout:8080/
+          [ $$((i % 10)) -eq 0 ] && curl -s -o /dev/null http://checkout:8080/error
+          [ $$((i % 15)) -eq 0 ] && curl -s -o /dev/null http://checkout:8080/slow
+          sleep 1
+        done
+
+  # ---------------- backends profile (lab only: root, no auth) ----------------
+  tempo:
+    profiles: [backends]
+    image: grafana/tempo:${TEMPO_VERSION:-latest}
+    user: root
+    command: ["-config.file=/etc/tempo.yaml"]
+    volumes:
+      - ./backends/tempo.yaml:/etc/tempo.yaml:ro
+      - tempo-data:/var/tempo
+    ports:
+      - "3200:3200"
+
+  loki:
+    profiles: [backends]
+    image: grafana/loki:${LOKI_VERSION:-latest}     # its default config accepts OTLP logs at /otlp
+    ports:
+      - "3100:3100"
+
+  prometheus:
+    profiles: [backends]
+    image: prom/prometheus:${PROMETHEUS_VERSION:-latest}
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --web.enable-otlp-receiver        # REQUIRED for Prometheus to accept OTLP metrics
+    volumes:
+      - ./backends/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "9090:9090"
+
+  grafana:
+    profiles: [backends]
+    image: grafana/grafana:${GRAFANA_VERSION:-latest}
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
+    volumes:
+      - ./backends/grafana/provisioning:/etc/grafana/provisioning:ro
+    ports:
+      - "3000:3000"
+    depends_on: [tempo, loki, prometheus]
+
+volumes:
+  otel-storage:
+  tempo-data:

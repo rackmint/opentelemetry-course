@@ -1,0 +1,3 @@
+{"time":"2026-11-23T10:00:01.123Z","level":"INFO","msg":"order created","order_id":1001}
+{"time":"2026-11-23T10:00:02.456Z","level":"WARN","msg":"inventory low","sku":"B-200"}
+{"time":"2026-11-23T10:00:03.789Z","level":"ERROR","msg":"payment failed","order_id":1001}

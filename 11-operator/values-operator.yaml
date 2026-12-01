@@ -1,0 +1,9 @@
+# The Operator's admission webhooks need TLS certificates. cert-manager is the usual route; without it, let Helm generate a self-signed one.
+manager:
+  collectorImage:
+    repository: otel/opentelemetry-collector-k8s
+admissionWebhooks:
+  certManager:
+    enabled: false
+  autoGenerateCert:
+    enabled: true

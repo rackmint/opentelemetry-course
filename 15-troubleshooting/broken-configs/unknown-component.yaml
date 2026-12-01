@@ -1,0 +1,15 @@
+# BREAKS: "otlpp" is a typo; no such receiver exists in the distribution. (A real-world variant: a component that exists in contrib but not in the image you chose.)
+receivers:
+  otlpp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+
+exporters:
+  debug:
+
+service:
+  pipelines:
+    traces:
+      receivers: [otlpp]
+      exporters: [debug]

@@ -1,0 +1,33 @@
+# A Collector as a Kubernetes resource. `config` is the same Collector YAML you've been writing. The Operator creates the workload and a
+# Service named <name>-collector (here demo-collector). Check the CRD version in YOUR cluster: kubectl get crd opentelemetrycollectors.opentelemetry.io
+apiVersion: opentelemetry.io/v1beta1
+kind: OpenTelemetryCollector
+metadata:
+  name: demo
+  namespace: observability
+spec:
+  mode: deployment        # deployment | daemonset | statefulset | sidecar
+  replicas: 2
+  config:
+    receivers:
+      otlp:
+        protocols:
+          grpc:
+            endpoint: 0.0.0.0:4317
+          http:
+            endpoint: 0.0.0.0:4318
+    processors:
+      memory_limiter:
+        check_interval: 1s
+        limit_percentage: 80
+        spike_limit_percentage: 20
+      batch: {}
+    exporters:
+      debug:
+        verbosity: detailed
+    service:
+      pipelines:
+        traces:
+          receivers: [otlp]
+          processors: [memory_limiter, batch]
+          exporters: [debug]

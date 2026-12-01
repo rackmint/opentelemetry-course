@@ -1,0 +1,7 @@
+# Java: attach the agent with JAVA_TOOL_OPTIONS so the entrypoint doesn't change. PIN the version in the URL (not "latest") for reproducible builds.
+FROM eclipse-temurin:21-jre
+WORKDIR /app
+COPY myapp.jar .
+ADD https://github.com/open-telemetry/opentelemetry-java-instrumentation/releases/download/<version>/opentelemetry-javaagent.jar /otel/opentelemetry-javaagent.jar
+ENV JAVA_TOOL_OPTIONS="-javaagent:/otel/opentelemetry-javaagent.jar"
+CMD ["java", "-jar", "myapp.jar"]

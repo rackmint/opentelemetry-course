@@ -1,0 +1,12 @@
+# Override: the SAME apps WITHOUT any OpenTelemetry (plain image targets, no agent). Compare with the instrumented run.
+#   docker compose -f compose.yaml -f 06-zero-code-instrumentation/compose.plain.yaml --profile apps up -d --build
+services:
+  checkout:
+    build:
+      target: plain
+    command: ["python", "app.py"]
+  inventory:
+    build:
+      target: plain
+    environment:
+      NODE_OPTIONS: ""

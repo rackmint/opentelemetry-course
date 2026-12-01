@@ -1,0 +1,16 @@
+# NOT applied. The annotation per language (on spec.template.metadata.annotations of a Deployment, or on a NAMESPACE to instrument every workload in it):
+#   instrumentation.opentelemetry.io/inject-java:   "true"
+#   instrumentation.opentelemetry.io/inject-python: "true"
+#   instrumentation.opentelemetry.io/inject-nodejs: "true"
+#   instrumentation.opentelemetry.io/inject-dotnet: "true"
+#   instrumentation.opentelemetry.io/inject-go:     "true"   (also needs the enable-go-instrumentation feature gate, the otel-go-auto-target-exe annotation, and a PRIVILEGED sidecar: review the security implications)
+#   instrumentation.opentelemetry.io/inject-sdk:    "true"   (only the environment variables, for apps that already include an SDK)
+# The value can be "true" (the Instrumentation in this namespace), a name ("my-instrumentation"), "other-ns/my-instrumentation", or "false".
+# Others: container-names: "app,worker" (by default only the FIRST container is instrumented), resource.opentelemetry.io/service.name, service.version, deployment.environment.name.
+# One container can't have more than one language injected; multi-language needs the enable-multi-instrumentation feature flag and per-language container-name annotations.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: annotations-reference
+  namespace: webapp
+data: {}

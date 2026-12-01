@@ -1,0 +1,31 @@
+# A trimmed OTLP-only gateway: setting a default component to null REMOVES it; disable unused ports to keep the Service tidy.
+mode: deployment
+image:
+  repository: otel/opentelemetry-collector-k8s
+  tag: "0.163.0"
+config:
+  receivers:
+    jaeger: null
+    prometheus: null
+    zipkin: null
+  exporters:
+    otlp/tempo:
+      endpoint: tempo.observability.svc.cluster.local:4317
+      tls:
+        insecure: true
+  service:
+    pipelines:
+      traces:
+        receivers: [otlp]
+        exporters: [otlp/tempo]
+      metrics: null
+      logs: null
+ports:
+  jaeger-compact:
+    enabled: false
+  jaeger-thrift:
+    enabled: false
+  jaeger-grpc:
+    enabled: false
+  zipkin:
+    enabled: false

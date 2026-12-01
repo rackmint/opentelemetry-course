@@ -1,0 +1,28 @@
+# TLS on the receiver: a Collector that listens on a network port should require TLS. Certificates come from ./13-backends-and-security/make-certs.sh.
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+        tls:
+          cert_file: /work/13-backends-and-security/certs/server.crt
+          key_file: /work/13-backends-and-security/certs/server.key
+
+extensions:
+  health_check:
+    endpoint: 0.0.0.0:13133
+
+processors:
+  batch:
+
+exporters:
+  debug:
+    verbosity: basic
+
+service:
+  extensions: [health_check]
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [debug]

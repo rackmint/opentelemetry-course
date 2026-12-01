@@ -1,0 +1,29 @@
+# Mutual TLS: client_ca_file makes the receiver REQUIRE a client certificate signed by that CA.
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+        tls:
+          cert_file: /work/13-backends-and-security/certs/server.crt
+          key_file: /work/13-backends-and-security/certs/server.key
+          client_ca_file: /work/13-backends-and-security/certs/ca.crt
+
+extensions:
+  health_check:
+    endpoint: 0.0.0.0:13133
+
+processors:
+  batch:
+
+exporters:
+  debug:
+    verbosity: basic
+
+service:
+  extensions: [health_check]
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [debug]

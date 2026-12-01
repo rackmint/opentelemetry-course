@@ -1,0 +1,12 @@
+# Cluster-wide state (deployment replicas, pod phase, node conditions) and Kubernetes events: collect ONCE per cluster,
+# so a single replica, or you will get duplicates.
+mode: deployment
+replicaCount: 1
+image:
+  repository: otel/opentelemetry-collector-k8s
+  tag: "0.163.0"
+presets:
+  clusterMetrics:
+    enabled: true
+  kubernetesEvents:
+    enabled: true

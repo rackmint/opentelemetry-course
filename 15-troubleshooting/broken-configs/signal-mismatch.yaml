@@ -1,0 +1,16 @@
+# BREAKS: a receiver/exporter must support the signal of the pipeline it joins. The prometheus exporter is for METRICS; this is a TRACES pipeline.
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+
+exporters:
+  prometheus:
+    endpoint: 0.0.0.0:8889
+
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      exporters: [prometheus]

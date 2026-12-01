@@ -1,0 +1,48 @@
+# Route each signal to its backend over OTLP. Run with the backends profile (Tempo, Loki, Prometheus, Grafana):
+#   ./scripts/run.sh 13-backends-and-security/backends.yaml --profile apps --profile backends
+# otlp = gRPC (endpoint host:port, NO scheme); otlphttp = HTTP (endpoint is a URL; the exporter appends /v1/<signal>).
+# Confirm the paths in each product's documentation for the version you run.
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+      grpc:
+        endpoint: 0.0.0.0:4317
+
+processors:
+  memory_limiter:
+    check_interval: 1s
+    limit_percentage: 80
+    spike_limit_percentage: 20
+  batch:
+
+exporters:
+  otlp/tempo:
+    endpoint: tempo:4317
+    tls:
+      insecure: true              # in-cluster lab only
+  otlphttp/loki:
+    endpoint: http://loki:3100/otlp                # Loki accepts OTLP logs at /otlp  ->  /otlp/v1/logs
+  otlphttp/prometheus:
+    endpoint: http://prometheus:9090/api/v1/otlp   # ONLY works if Prometheus runs with --web.enable-otlp-receiver
+
+extensions:
+  health_check:
+    endpoint: 0.0.0.0:13133
+
+service:
+  extensions: [health_check]
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [otlp/tempo]
+    logs:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [otlphttp/loki]
+    metrics:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [otlphttp/prometheus]

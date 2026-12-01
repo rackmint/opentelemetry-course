@@ -1,0 +1,33 @@
+# BREAKS QUIETLY: the Collector RECEIVES data (receiver_accepted rises) but a filter processor drops every span, so the exporter prints nothing.
+# "Seeing nothing means data never reached the pipeline OR a processor dropped it": a filter or the tail sampler is the usual suspect.
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+      grpc:
+        endpoint: 0.0.0.0:4317
+
+processors:
+  filter/oops:
+    error_mode: ignore
+    traces:
+      span:
+        - 'true'                  # drops every span
+  batch:
+
+exporters:
+  debug:
+    verbosity: detailed
+
+extensions:
+  health_check:
+    endpoint: 0.0.0.0:13133
+
+service:
+  extensions: [health_check]
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [filter/oops, batch]
+      exporters: [debug]

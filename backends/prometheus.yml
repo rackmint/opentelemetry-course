@@ -1,0 +1,4 @@
+global:
+  scrape_interval: 15s
+# Metrics arrive over OTLP (the Collector pushes them), so no scrape targets are needed.
+scrape_configs: []

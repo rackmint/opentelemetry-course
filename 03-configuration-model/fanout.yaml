@@ -1,0 +1,30 @@
+# type/name: use a name suffix to configure the same component type more than once. Each identifier must be unique.
+# A pipeline with two exporters FANS OUT: every span goes to both. (debug stands in for two real backends.)
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+      grpc:
+        endpoint: 0.0.0.0:4317
+
+processors:
+  batch:
+
+exporters:
+  debug/detailed:
+    verbosity: detailed
+  debug/basic:
+    verbosity: basic
+
+extensions:
+  health_check:
+    endpoint: 0.0.0.0:13133
+
+service:
+  extensions: [health_check]
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [debug/detailed, debug/basic]

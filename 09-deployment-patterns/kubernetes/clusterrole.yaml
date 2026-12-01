@@ -1,0 +1,17 @@
+# The k8s_attributes processor reads pod metadata, so its service account needs read access. Bind this to the account that runs the
+# processor (the Helm chart's kubernetesAttributes preset creates the RBAC for you). When agents do their OWN lookups instead of passthrough,
+# set filter.node_from_env_var (node name from the downward API) so each agent only watches pods on its node.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: otel-k8s-attributes
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "namespaces", "nodes"]
+    verbs: ["get", "watch", "list"]
+  - apiGroups: ["apps"]
+    resources: ["replicasets", "deployments", "statefulsets", "daemonsets"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["batch"]
+    resources: ["jobs", "cronjobs"]
+    verbs: ["get", "list", "watch"]

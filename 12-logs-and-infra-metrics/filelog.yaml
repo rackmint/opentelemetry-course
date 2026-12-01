@@ -1,0 +1,48 @@
+# Tail log files with filelog. Operators are a small parsing pipeline run on each entry (json_parser, regex_parser, move, add, remove, recombine).
+# start_at: beginning reads the existing sample content; use end for real logs. Run: ./scripts/run.sh 12-logs-and-infra-metrics/filelog.yaml
+receivers:
+  filelog/json:
+    include: [/logs/app.log]
+    start_at: beginning
+    include_file_path: true
+    storage: file_storage             # remembers its position across restarts (no re-reading, no skipping)
+    operators:
+      - type: json_parser
+        timestamp:
+          parse_from: attributes.time
+          layout: '%Y-%m-%dT%H:%M:%S.%LZ'
+        severity:
+          parse_from: attributes.level
+
+  filelog/multiline:
+    include: [/logs/multiline.log]
+    start_at: beginning
+    include_file_path: true
+    storage: file_storage
+    operators:
+      - type: recombine                # joins a stack trace back into ONE record
+        combine_field: body
+        is_first_entry: body matches "^\\d{4}-\\d{2}-\\d{2}"
+        source_identifier: attributes["log.file.path"]
+
+processors:
+  batch:
+
+exporters:
+  debug:
+    verbosity: detailed
+
+extensions:
+  health_check:
+    endpoint: 0.0.0.0:13133
+  file_storage:
+    directory: /var/lib/otelcol/storage
+    create_directory: true
+
+service:
+  extensions: [health_check, file_storage]
+  pipelines:
+    logs:
+      receivers: [filelog/json, filelog/multiline]
+      processors: [batch]
+      exporters: [debug]

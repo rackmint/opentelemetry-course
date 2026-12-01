@@ -1,0 +1,43 @@
+# Declarative SDK configuration: ONE file describes the whole SDK. Point at it with OTEL_CONFIG_FILE=/etc/otel/otel-config.yaml.
+# Use the file_format value your SDK's documentation specifies: SDKs adopt new schema versions at different times.
+# Properties ending in /development are experimental and may not exist in every SDK.
+file_format: "1.2"
+
+resource:
+  attributes_list: ${OTEL_RESOURCE_ATTRIBUTES}
+  detection/development:
+    detectors:
+      - service:
+      - host:
+      - process:
+      - container:
+
+propagator:
+  composite:
+    - tracecontext:
+    - baggage:
+
+tracer_provider:
+  sampler:
+    parent_based:
+      root:
+        always_on:
+  processors:
+    - batch:
+        exporter:
+          otlp_http:
+            endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://localhost:4318}/v1/traces
+
+meter_provider:
+  readers:
+    - periodic:
+        exporter:
+          otlp_http:
+            endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://localhost:4318}/v1/metrics
+
+logger_provider:
+  processors:
+    - batch:
+        exporter:
+          otlp_http:
+            endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://localhost:4318}/v1/logs

@@ -1,0 +1,16 @@
+# The two-tier topology: apps -> lb (tier 1) -> sampler x2 (tier 2). The root collector service is not used.
+#   OTEL_ENDPOINT=http://lb:4318 docker compose -f compose.yaml -f 08-sampling/compose.tiers.yaml --profile apps up -d --build lb sampler checkout inventory loadgen
+services:
+  lb:
+    image: otel/opentelemetry-collector-contrib:${OTEL_VERSION:-0.163.0}
+    command: ["--config=file:/work/08-sampling/tier1.yaml"]
+    volumes:
+      - .:/work:ro
+    depends_on: [sampler]
+  sampler:
+    image: otel/opentelemetry-collector-contrib:${OTEL_VERSION:-0.163.0}
+    command: ["--config=file:/work/08-sampling/tier2.yaml"]
+    volumes:
+      - .:/work:ro
+    deploy:
+      replicas: 2

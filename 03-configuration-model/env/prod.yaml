@@ -1,0 +1,16 @@
+# Adds a real exporter and swaps it into the pipelines. Maps merge; LISTS REPLACE, so each pipeline's exporters list is restated in full.
+# ${env:NAME:-default}: the platform supplies the endpoint; secrets arrive as environment variables too. Literal dollar sign: $$
+exporters:
+  otlp/gateway:
+    endpoint: ${env:OTLP_ENDPOINT:-gateway.example.com:4317}
+    tls:
+      insecure: true            # in-cluster lab only: use real TLS (guide 13)
+
+service:
+  pipelines:
+    traces:
+      exporters: [otlp/gateway]
+    metrics:
+      exporters: [otlp/gateway]
+    logs:
+      exporters: [otlp/gateway]

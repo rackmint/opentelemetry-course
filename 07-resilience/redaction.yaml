@@ -1,0 +1,55 @@
+# Edit, redact, and drop at the edge, before data leaves your network. Uses OTTL (filter, transform): statement syntax and
+# contexts change between versions, so check each processor's README for yours, and test on a copy with the debug exporter.
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+      grpc:
+        endpoint: 0.0.0.0:4317
+
+processors:
+  resource/env:                       # edits attributes describing the PRODUCER (applied to a whole batch)
+    attributes:
+      - key: deployment.environment.name
+        value: production
+        action: upsert
+  attributes/scrub:                   # edits per-span / per-point / per-record attributes
+    actions:
+      - key: http.request.header.authorization
+        action: delete
+      - key: user.email
+        action: hash
+  filter/health:                      # drop noise
+    error_mode: ignore
+    traces:
+      span:
+        - 'attributes["url.path"] == "/healthz"'
+        - 'attributes["url.path"] == "/ready"'
+  transform/normalize:
+    error_mode: ignore
+    trace_statements:
+      - context: span
+        statements:
+          - set(attributes["team"], "payments") where resource.attributes["service.name"] == "checkout"
+  memory_limiter:
+    check_interval: 1s
+    limit_percentage: 80
+    spike_limit_percentage: 20
+  batch:
+
+exporters:
+  debug:
+    verbosity: detailed
+
+extensions:
+  health_check:
+    endpoint: 0.0.0.0:13133
+
+service:
+  extensions: [health_check]
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, resource/env, attributes/scrub, filter/health, transform/normalize, batch]
+      exporters: [debug]

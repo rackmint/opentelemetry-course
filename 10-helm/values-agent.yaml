@@ -1,0 +1,16 @@
+# Agent: one pod per node. Presets switch on common configs, including the receivers, processors, RBAC, and mounts they need.
+# They need an image that contains their components: the Kubernetes or contrib distribution.
+mode: daemonset
+image:
+  repository: otel/opentelemetry-collector-k8s
+  tag: "0.163.0"          # an EXAMPLE: pin a version you have tested
+presets:
+  logsCollection:
+    enabled: true
+    includeCollectorLogs: false      # true + the debug exporter on the logs pipeline = the Collector reads its own logs in a loop
+  hostMetrics:
+    enabled: true
+  kubeletMetrics:
+    enabled: true
+  kubernetesAttributes:
+    enabled: true

@@ -1,0 +1,12 @@
+2026-11-23 10:00:05 ERROR unhandled exception in checkout
+Traceback (most recent call last):
+  File "app.py", line 12, in index
+    stock = requests.get(url)
+  File "requests/api.py", line 73, in get
+    return request("get", url)
+ConnectionError: inventory unreachable
+2026-11-23 10:00:06 INFO retry scheduled
+2026-11-23 10:00:07 ERROR second failure
+Traceback (most recent call last):
+  File "app.py", line 12, in index
+ValueError: bad stock value

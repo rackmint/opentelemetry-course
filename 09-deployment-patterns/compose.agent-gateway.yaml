@@ -1,0 +1,14 @@
+# apps -> agent -> gateway. The root `collector` service is not used here.
+#   OTEL_ENDPOINT=http://agent:4318 docker compose -f compose.yaml -f 09-deployment-patterns/compose.agent-gateway.yaml --profile apps up -d --build agent gateway checkout inventory loadgen
+services:
+  agent:
+    image: otel/opentelemetry-collector-contrib:${OTEL_VERSION:-0.163.0}
+    command: ["--config=file:/work/09-deployment-patterns/agent.yaml"]
+    volumes:
+      - .:/work:ro
+    depends_on: [gateway]
+  gateway:
+    image: otel/opentelemetry-collector-contrib:${OTEL_VERSION:-0.163.0}
+    command: ["--config=file:/work/09-deployment-patterns/gateway.yaml"]
+    volumes:
+      - .:/work:ro

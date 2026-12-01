@@ -1,0 +1,43 @@
+# Metrics FROM traces with the spanmetrics connector: request counts, error counts, latency histograms derived from spans.
+# Every dimension multiplies time series: only small, bounded sets of values. Put the connector BEFORE any sampling (guide 08).
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+      grpc:
+        endpoint: 0.0.0.0:4317
+
+processors:
+  batch:
+
+connectors:
+  spanmetrics:
+    histogram:
+      explicit:
+        buckets: [10ms, 50ms, 100ms, 250ms, 500ms, 1s, 2.5s, 5s]
+    dimensions:
+      - name: http.request.method
+      - name: http.response.status_code
+
+exporters:
+  debug:
+    verbosity: basic
+  debug/spanmetrics:
+    verbosity: detailed
+
+extensions:
+  health_check:
+    endpoint: 0.0.0.0:13133
+
+service:
+  extensions: [health_check]
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [debug, spanmetrics]
+    metrics/spanmetrics:
+      receivers: [spanmetrics]
+      processors: [batch]
+      exporters: [debug/spanmetrics]

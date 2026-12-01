@@ -1,0 +1,39 @@
+# Host metrics: CPU, memory, disk, filesystem, network from the operating system. Run an AGENT on each host.
+# In a container this reports the CONTAINER's view unless you mount the host filesystem and set root_path (see the receiver README).
+receivers:
+  hostmetrics:
+    collection_interval: 10s
+    scrapers:
+      cpu:
+      memory:
+      load:
+      disk:
+      filesystem:
+        exclude_mount_points:
+          mount_points: [/dev/*, /proc/*, /sys/*, /run/*]
+          match_type: regexp
+      network:
+      paging:
+
+processors:
+  resourcedetection:
+    detectors: [env, system]
+    timeout: 5s
+    override: false
+  batch:
+
+exporters:
+  debug:
+    verbosity: basic
+
+extensions:
+  health_check:
+    endpoint: 0.0.0.0:13133
+
+service:
+  extensions: [health_check]
+  pipelines:
+    metrics:
+      receivers: [hostmetrics]
+      processors: [resourcedetection, batch]
+      exporters: [debug]

@@ -1,0 +1,28 @@
+# BREAKS FOR OTHER CONTAINERS: with no endpoint, receivers bind to localhost (safe by default) and are UNREACHABLE from the apps' containers.
+# The Collector is healthy and the config validates; nothing ever arrives. Fix: endpoint: 0.0.0.0:4318 (then protect it: guide 13).
+receivers:
+  otlp:
+    protocols:
+      http:
+      grpc:
+
+exporters:
+  debug:
+    verbosity: basic
+
+extensions:
+  health_check:
+    endpoint: 0.0.0.0:13133
+
+service:
+  extensions: [health_check]
+  pipelines:
+    traces:
+      receivers: [otlp]
+      exporters: [debug]
+    metrics:
+      receivers: [otlp]
+      exporters: [debug]
+    logs:
+      receivers: [otlp]
+      exporters: [debug]

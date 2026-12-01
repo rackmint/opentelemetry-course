@@ -1,0 +1,12 @@
+# The guide's standalone version of the lab: just a Collector and its config (the repo-root compose.yaml adds apps and backends).
+services:
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.163.0   # an EXAMPLE version: pin one you have tested
+    command: ["--config=/etc/otelcol/config.yaml"]
+    volumes:
+      - ./otel-collector-config.yaml:/etc/otelcol/config.yaml:ro
+    ports:
+      - "4317:4317"     # OTLP gRPC
+      - "4318:4318"     # OTLP HTTP
+      - "13133:13133"   # health_check
+      - "8888:8888"     # the Collector's own metrics

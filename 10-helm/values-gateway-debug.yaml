@@ -1,0 +1,18 @@
+# The same gateway but exporting to the debug exporter, so it runs on any cluster without Tempo (the lab default).
+mode: deployment
+replicaCount: 2
+image:
+  repository: otel/opentelemetry-collector-k8s
+  tag: "0.163.0"
+config:
+  processors:
+    memory_limiter:
+      check_interval: 1s
+      limit_percentage: 80
+      spike_limit_percentage: 20
+  service:
+    pipelines:
+      traces:
+        receivers: [otlp]
+        processors: [memory_limiter, batch]
+        exporters: [debug]

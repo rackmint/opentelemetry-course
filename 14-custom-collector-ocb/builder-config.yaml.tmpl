@@ -1,0 +1,33 @@
+# The OpenTelemetry Collector Builder (ocb) manifest. build.sh substitutes __VERSION__ and writes builder-config.yaml.
+# RULES: all component modules AND the builder must be on the SAME release (they're released together; mixing causes compile errors).
+# Copy component module paths from each component's README or from the contrib distribution's own manifest, not from memory.
+dist:
+  name: otelcol-custom
+  description: Custom OpenTelemetry Collector
+  output_path: ./otelcol-custom
+
+receivers:
+  - gomod: go.opentelemetry.io/collector/receiver/otlpreceiver v__VERSION__
+  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/receiver/filelogreceiver v__VERSION__
+
+processors:
+  - gomod: go.opentelemetry.io/collector/processor/batchprocessor v__VERSION__
+  - gomod: go.opentelemetry.io/collector/processor/memorylimiterprocessor v__VERSION__
+  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/processor/k8sattributesprocessor v__VERSION__
+
+exporters:
+  - gomod: go.opentelemetry.io/collector/exporter/otlpexporter v__VERSION__
+  - gomod: go.opentelemetry.io/collector/exporter/otlphttpexporter v__VERSION__
+  - gomod: go.opentelemetry.io/collector/exporter/debugexporter v__VERSION__
+
+extensions:
+  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/extension/healthcheckextension v__VERSION__
+
+# Providers decide which config sources work (${env:VAR}, ${file:/path}). If you OMIT this section, ocb includes the default providers
+# (env, file, http, https, yaml). To pick your own, list them here: provider modules have their OWN version numbers (often v1.x),
+# so look them up for the release you build against.
+# providers:
+#   - gomod: go.opentelemetry.io/collector/confmap/provider/envprovider v<provider-version>
+#   - gomod: go.opentelemetry.io/collector/confmap/provider/fileprovider v<provider-version>
+#
+# `replaces:` substitutes a module with a local fork; gomod entries can point at your PRIVATE repositories.

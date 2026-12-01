@@ -1,0 +1,27 @@
+# Node and pod resource usage from the kubelet: run as a DaemonSet. The node name comes from the downward API (env K8S_NODE_NAME):
+#   env:
+#     - name: K8S_NODE_NAME
+#       valueFrom: { fieldRef: { fieldPath: spec.nodeName } }
+# insecure_skip_verify is common because kubelet certificates are often self-signed: use proper CA configuration where you can.
+# The service account needs permission to read nodes/stats (the Helm preset kubeletMetrics grants it).
+receivers:
+  kubeletstats:
+    collection_interval: 30s
+    auth_type: serviceAccount
+    endpoint: ${env:K8S_NODE_NAME}:10250
+    insecure_skip_verify: true
+    metric_groups: [node, pod, container]
+
+processors:
+  batch:
+
+exporters:
+  debug:
+    verbosity: basic
+
+service:
+  pipelines:
+    metrics:
+      receivers: [kubeletstats]
+      processors: [batch]
+      exporters: [debug]

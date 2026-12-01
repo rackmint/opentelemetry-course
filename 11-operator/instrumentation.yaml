@@ -1,0 +1,23 @@
+# SDK settings the Operator injects into annotated pods. Create this BEFORE the applications: the agent is injected when a pod is CREATED.
+apiVersion: opentelemetry.io/v1alpha1
+kind: Instrumentation
+metadata:
+  name: demo-instrumentation
+  namespace: webapp
+spec:
+  exporter:
+    # Defaults to http://localhost:4317 if omitted, which usually delivers nothing: always set it.
+    # Another namespace needs the full DNS name. 4318 (HTTP) for .NET, Go, Java, Python; 4317 (gRPC) for Node.js.
+    endpoint: http://demo-collector.observability.svc.cluster.local:4318
+  propagators:
+    - tracecontext
+    - baggage
+  sampler:
+    type: parentbased_traceidratio
+    argument: "1.0"            # 100% for the lab; use far less in production
+  nodejs:
+    env:                       # language-specific settings go under spec.<language>.env
+      - name: OTEL_EXPORTER_OTLP_ENDPOINT
+        value: http://demo-collector.observability.svc.cluster.local:4317
+      - name: OTEL_EXPORTER_OTLP_PROTOCOL
+        value: grpc

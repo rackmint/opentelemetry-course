@@ -1,0 +1,58 @@
+# Dropping traces also drops the numbers you could compute from them. Derive metrics from ALL spans FIRST (spanmetrics),
+# then sample: dashboards stay accurate while only the sampled set continues. (forward connector = a pipeline-to-pipeline hop.)
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+      grpc:
+        endpoint: 0.0.0.0:4317
+
+processors:
+  tail_sampling:
+    decision_wait: 10s
+    policies:
+      - name: keep-errors
+        type: status_code
+        status_code:
+          status_codes: [ERROR]
+      - name: sample-the-rest
+        type: probabilistic
+        probabilistic:
+          sampling_percentage: 5
+  batch:
+
+connectors:
+  spanmetrics:
+    histogram:
+      explicit:
+        buckets: [10ms, 50ms, 100ms, 250ms, 500ms, 1s, 2.5s, 5s]
+    dimensions:                       # every dimension multiplies time series: only small, bounded sets of values
+      - name: http.request.method
+      - name: http.response.status_code
+  forward:
+
+exporters:
+  debug/metrics:
+    verbosity: basic
+  debug/traces:
+    verbosity: basic
+
+extensions:
+  health_check:
+    endpoint: 0.0.0.0:13133
+
+service:
+  extensions: [health_check]
+  pipelines:
+    traces/all:                       # EVERY span: feeds the connector and the sampler
+      receivers: [otlp]
+      exporters: [spanmetrics, forward]
+    traces/sampled:
+      receivers: [forward]
+      processors: [tail_sampling, batch]
+      exporters: [debug/traces]
+    metrics/derived:
+      receivers: [spanmetrics]
+      processors: [batch]
+      exporters: [debug/metrics]

@@ -1,0 +1,44 @@
+# Baseline production pipeline: memory_limiter FIRST (backpressure reaches receivers before anything else uses memory), batch LAST.
+# The exporter's sending queue and retry policy are what ride out short backend outages. Needs the backends profile (Tempo).
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+      grpc:
+        endpoint: 0.0.0.0:4317
+
+processors:
+  memory_limiter:
+    check_interval: 1s              # 1s is recommended; the default 0s disables the periodic check
+    limit_percentage: 80            # of available memory (suits containers); limit_mib takes precedence if also set
+    spike_limit_percentage: 20
+  batch:
+    timeout: 5s
+    send_batch_size: 8192
+
+exporters:
+  otlp/tempo:
+    endpoint: tempo:4317
+    tls:
+      insecure: true
+    sending_queue:
+      enabled: true
+      queue_size: 5000              # default 1000: buffers batches while the backend is slow or down
+    retry_on_failure:
+      enabled: true
+      initial_interval: 5s
+      max_interval: 30s
+      max_elapsed_time: 10m         # after this the data is DROPPED: size for the longest outage you want to survive
+
+extensions:
+  health_check:
+    endpoint: 0.0.0.0:13133
+
+service:
+  extensions: [health_check]
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [otlp/tempo]

@@ -1,0 +1,32 @@
+# Authenticate INCOMING requests with the bearertokenauth extension (it can both send and check a token).
+# The token comes from the environment (INGEST_TOKEN, set in compose.yaml), never from the file.
+# Other server-side authenticators exist (basicauth, oidc): availability differs by distribution and version.
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+        auth:
+          authenticator: bearertokenauth/server
+
+extensions:
+  health_check:
+    endpoint: 0.0.0.0:13133
+  bearertokenauth/server:
+    scheme: Bearer
+    token: ${env:INGEST_TOKEN}
+
+processors:
+  batch:
+
+exporters:
+  debug:
+    verbosity: basic
+
+service:
+  extensions: [health_check, bearertokenauth/server]
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [debug]

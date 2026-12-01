@@ -1,0 +1,43 @@
+# GATEWAY (Compose version): the central place for heavy or global work (tail sampling, routing, credentials, retries).
+# Here it tags everything with the tier that handled it and prints it. Real gateways export to backends (guide 13).
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+
+processors:
+  memory_limiter:
+    check_interval: 1s
+    limit_percentage: 80
+    spike_limit_percentage: 20
+  resource/tier:
+    attributes:
+      - key: collector.tier
+        value: gateway
+        action: upsert
+  batch:
+
+exporters:
+  debug:
+    verbosity: detailed
+
+extensions:
+  health_check:
+    endpoint: 0.0.0.0:13133
+
+service:
+  extensions: [health_check]
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, resource/tier, batch]
+      exporters: [debug]
+    metrics:
+      receivers: [otlp]
+      processors: [memory_limiter, resource/tier, batch]
+      exporters: [debug]
+    logs:
+      receivers: [otlp]
+      processors: [memory_limiter, resource/tier, batch]
+      exporters: [debug]

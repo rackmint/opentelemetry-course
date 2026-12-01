@@ -1,0 +1,29 @@
+# Cluster-level state (k8s_cluster) and Kubernetes events (k8sobjects): run ONCE PER CLUSTER, in a single-replica Deployment, or you collect duplicates.
+# Helm presets: clusterMetrics and kubernetesEvents (guide 10). Check each receiver's README for option names in your version.
+receivers:
+  k8s_cluster:
+    auth_type: serviceAccount
+    collection_interval: 30s
+  k8sobjects:
+    auth_type: serviceAccount
+    objects:
+      - name: events
+        mode: watch
+
+processors:
+  batch:
+
+exporters:
+  debug:
+    verbosity: basic
+
+service:
+  pipelines:
+    metrics:
+      receivers: [k8s_cluster]
+      processors: [batch]
+      exporters: [debug]
+    logs:
+      receivers: [k8sobjects]
+      processors: [batch]
+      exporters: [debug]

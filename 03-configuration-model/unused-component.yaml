@@ -1,0 +1,26 @@
+# THE most common confusion: configuring a component does not turn it on. "debug/never-used" is defined but not
+# referenced by any pipeline, so it is ignored and prints nothing. Defined-but-unused components don't error.
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+      grpc:
+        endpoint: 0.0.0.0:4317
+
+exporters:
+  debug:
+    verbosity: basic
+  debug/never-used:
+    verbosity: detailed
+
+extensions:
+  health_check:
+    endpoint: 0.0.0.0:13133
+
+service:
+  extensions: [health_check]
+  pipelines:
+    traces:
+      receivers: [otlp]
+      exporters: [debug]          # <- debug/never-used is not listed anywhere

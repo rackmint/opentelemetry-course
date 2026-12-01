@@ -1,0 +1,46 @@
+# Delivering the file on Kubernetes: a ConfigMap, mounted, with OTEL_CONFIG_FILE set. A change in Git rolls out like any other,
+# but SDKs read the file at startup, so restart the pods to pick it up. Don't put secrets in the file: use ${VAR} from a Secret.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: otel-sdk-config
+data:
+  otel-config.yaml: |
+    file_format: "1.2"
+    resource:
+      attributes_list: ${OTEL_RESOURCE_ATTRIBUTES}
+    tracer_provider:
+      processors:
+        - batch:
+            exporter:
+              otlp_http:
+                endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://localhost:4318}/v1/traces
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: checkout
+spec:
+  selector:
+    matchLabels:
+      app: checkout
+  template:
+    metadata:
+      labels:
+        app: checkout
+    spec:
+      containers:
+        - name: checkout
+          image: myorg/checkout:1.4.2
+          env:
+            - name: OTEL_CONFIG_FILE
+              value: /etc/otel/otel-config.yaml
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: http://otel-collector.observability.svc.cluster.local:4318
+          volumeMounts:
+            - name: otel-config
+              mountPath: /etc/otel
+      volumes:
+        - name: otel-config
+          configMap:
+            name: otel-sdk-config

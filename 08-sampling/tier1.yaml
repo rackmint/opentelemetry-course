@@ -1,0 +1,32 @@
+# TIER 1 (load-balancing layer): routes spans BY TRACE ID so every span of a trace reaches the same tier-2 instance.
+# Tail sampling only works if all spans of a trace arrive at one Collector.
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+      grpc:
+        endpoint: 0.0.0.0:4317
+
+exporters:
+  loadbalancing:
+    routing_key: traceID
+    protocol:
+      otlp:
+        tls:
+          insecure: true
+    resolver:
+      dns:
+        hostname: sampler           # the Compose service name resolves to every replica; in Kubernetes use a HEADLESS Service
+        port: 4317
+
+extensions:
+  health_check:
+    endpoint: 0.0.0.0:13133
+
+service:
+  extensions: [health_check]
+  pipelines:
+    traces:
+      receivers: [otlp]
+      exporters: [loadbalancing]

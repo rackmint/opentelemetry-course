@@ -1,0 +1,24 @@
+# Gateway: a scalable Deployment applications send to. `config` is MERGED over the chart's default Collector config.
+mode: deployment
+replicaCount: 2
+image:
+  repository: otel/opentelemetry-collector-k8s
+  tag: "0.163.0"
+
+config:
+  processors:
+    memory_limiter:
+      check_interval: 1s
+      limit_percentage: 80
+      spike_limit_percentage: 20
+  exporters:
+    otlp/tempo:
+      endpoint: tempo.observability.svc.cluster.local:4317
+      tls:
+        insecure: true
+  service:
+    pipelines:
+      traces:                        # LISTS REPLACE, they don't merge: list ALL components of a pipeline you change
+        receivers: [otlp]
+        processors: [memory_limiter, batch]
+        exporters: [otlp/tempo]      # the default exporter is `debug`: replace it in each pipeline you use

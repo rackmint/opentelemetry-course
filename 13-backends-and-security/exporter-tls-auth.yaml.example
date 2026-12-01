@@ -1,0 +1,26 @@
+# REFERENCE (not runnable here: it points at a made-up backend). Exporter-side TLS and authentication.
+# With a public CA, omit the tls block entirely (system roots are used). insecure: true disables TLS: in-cluster development only.
+# Avoid insecure_skip_verify: true in production: it removes the protection TLS provides.
+extensions:
+  bearertokenauth/client:
+    scheme: Bearer
+    token: ${env:BACKEND_TOKEN}
+
+exporters:
+  otlp/backend:
+    endpoint: otlp.example.com:4317
+    tls:
+      ca_file: /etc/otel/certs/ca.crt          # to trust a private CA
+      cert_file: /etc/otel/certs/client.crt    # for mutual TLS
+      key_file: /etc/otel/certs/client.key
+  otlphttp/backend:
+    endpoint: https://otlp.example.com
+    auth:
+      authenticator: bearertokenauth/client
+  otlphttp/saas:                                # simple header-based credentials
+    endpoint: https://otlp.vendor.example.com
+    headers:
+      api-key: ${env:VENDOR_API_KEY}
+
+service:
+  extensions: [bearertokenauth/client]

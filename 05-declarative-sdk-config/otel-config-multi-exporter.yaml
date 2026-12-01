@@ -1,0 +1,22 @@
+# What env vars can't express well: the SAME spans to two places, with tuned processors. Check your SDK's docs for the exact property names it supports.
+file_format: "1.2"
+
+resource:
+  attributes_list: ${OTEL_RESOURCE_ATTRIBUTES}
+
+tracer_provider:
+  sampler:
+    parent_based:
+      root:
+        trace_id_ratio_based:
+          ratio: 0.1
+  processors:
+    - batch:
+        schedule_delay: 2000
+        max_queue_size: 4096
+        exporter:
+          otlp_http:
+            endpoint: http://collector:4318/v1/traces
+    - simple:
+        exporter:
+          console:

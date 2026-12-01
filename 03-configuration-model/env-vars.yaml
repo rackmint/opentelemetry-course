@@ -1,0 +1,33 @@
+# ${env:NAME} and ${env:NAME:-default} work anywhere a value is expected. Nothing environment-specific or secret lives in the file.
+# Run with: DEPLOY_ENV=staging ./scripts/run.sh 03-configuration-model/env-vars.yaml    then look at the resource attributes printed.
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+      grpc:
+        endpoint: 0.0.0.0:4317
+
+processors:
+  resource/env:
+    attributes:
+      - key: deployment.environment.name
+        value: ${env:DEPLOY_ENV:-unset}
+        action: upsert
+  batch:
+
+exporters:
+  debug:
+    verbosity: detailed
+
+extensions:
+  health_check:
+    endpoint: ${env:HEALTH_ENDPOINT:-0.0.0.0:13133}
+
+service:
+  extensions: [health_check]
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [resource/env, batch]
+      exporters: [debug]

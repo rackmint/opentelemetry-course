@@ -1,0 +1,10 @@
+# Delivering the file with Compose. SDKs read it at startup: restart to pick up changes.
+services:
+  checkout:
+    image: myorg/checkout:1.4.2
+    environment:
+      OTEL_CONFIG_FILE: /etc/otel/otel-config.yaml
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+      OTEL_RESOURCE_ATTRIBUTES: service.version=1.4.2,deployment.environment.name=staging
+    volumes:
+      - ./otel-config.yaml:/etc/otel/otel-config.yaml:ro

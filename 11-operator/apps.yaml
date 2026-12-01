@@ -1,0 +1,90 @@
+# The PLAIN app images (no OpenTelemetry in them), opted in by annotation on the POD TEMPLATE. The Operator injects the agent.
+# Load the images first: ./11-operator/build-and-load.sh
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: checkout
+  namespace: webapp
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: checkout }
+  template:
+    metadata:
+      labels: { app: checkout }
+      annotations:
+        instrumentation.opentelemetry.io/inject-python: "true"
+        resource.opentelemetry.io/service.name: checkout
+    spec:
+      containers:
+        - name: checkout
+          image: otel-course/checkout:plain
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: INVENTORY_URL
+              value: http://inventory:3000
+          ports:
+            - containerPort: 8080
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: checkout
+  namespace: webapp
+spec:
+  selector: { app: checkout }
+  ports:
+    - port: 8080
+      targetPort: 8080
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: inventory
+  namespace: webapp
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: inventory }
+  template:
+    metadata:
+      labels: { app: inventory }
+      annotations:
+        instrumentation.opentelemetry.io/inject-nodejs: "true"
+        resource.opentelemetry.io/service.name: inventory
+    spec:
+      containers:
+        - name: inventory
+          image: otel-course/inventory:plain
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 3000
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: inventory
+  namespace: webapp
+spec:
+  selector: { app: inventory }
+  ports:
+    - port: 3000
+      targetPort: 3000
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: loadgen
+  namespace: webapp
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: loadgen }
+  template:
+    metadata:
+      labels: { app: loadgen }
+    spec:
+      containers:
+        - name: curl
+          image: curlimages/curl
+          command: ["sh", "-c", "sleep 10; while true; do curl -s -o /dev/null http://checkout:8080/; sleep 1; done"]
