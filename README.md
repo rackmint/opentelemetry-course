@@ -1,4 +1,4 @@
-# OpenTelemetry Course: Example Repository
+# OpenTelemetry Course:
 
 Hands-on examples for the **OpenTelemetry** course at **https://rackmint.com/learn/opentelemetry/**.
 
@@ -36,7 +36,7 @@ whose config you swap per guide, a small instrumented demo app, optional backend
 ## Quick start
 
 ```bash
-git clone https://github.com/<your-org>/opentelemetry-course.git
+git clone https://github.com/rackmint/opentelemetry-course.git
 cd opentelemetry-course
 
 ./scripts/run.sh 02-collector-docker-compose/otel-collector-config.yaml --profile apps
